@@ -1,0 +1,11 @@
+# Ambiente virtual Python
+.venv/
+venv/
+
+# Cache Python
+__pycache__/
+*.py[cod]
+
+# Sistema / editor
+.DS_Store
+.vscode/

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nomeações — Engenheiro Civil | Prefeitura de Florianópolis</title>
+  <meta
+    name="description"
+    content="Lista atualizada automaticamente com as portarias de nomeação para o cargo de Engenheiro Civil da Prefeitura Municipal de Florianópolis, extraídas do DOM/SC."
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <span class="badge">DOM/SC • Entidade 92</span>
+        <h1>Nomeações — Engenheiro Civil</h1>
+        <p class="subtitle">
+          Prefeitura Municipal de Florianópolis • Acompanhamento de portarias de nomeação
+        </p>
+      </div>
+      <a
+        id="dom-link"
+        class="btn btn-outline-light"
+        href="https://diariomunicipal.sc.gov.br/?r=site%2Fportal&q=%22cargo+de+engenheiro+civil%22&codigoEntidade=92"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Abrir busca no DOM/SC ↗
+      </a>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="stats-grid" aria-label="Resumo da consulta">
+      <article class="stat-card">
+        <span class="stat-label">Total de nomeações</span>
+        <strong class="stat-value" id="stat-total">—</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Período consultado</span>
+        <strong class="stat-value stat-value-sm" id="stat-periodo">—</strong>
+      </article>
+      <article class="stat-card">
+        <span class="stat-label">Última atualização</span>
+        <strong class="stat-value stat-value-sm" id="stat-atualizado">—</strong>
+      </article>
+    </section>
+
+    <section class="panel" aria-label="Tabela de nomeações">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="search-input"
+            placeholder="Buscar por nome ou nº da portaria..."
+            aria-label="Buscar por nome ou número da portaria"
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            id="clear-search"
+            class="clear-btn"
+            aria-label="Limpar busca"
+            hidden
+          >
+            ✕
+          </button>
+        </div>
+
+        <div class="toolbar-actions">
+          <span class="result-count" id="result-count"></span>
+          <a
+            class="btn btn-primary"
+            href="nomeacoes_engenheiro_civil.csv"
+            download="nomeacoes_engenheiro_civil.csv"
+          >
+            Baixar CSV
+          </a>
+        </div>
+      </div>
+
+      <div id="status-box" class="status-box" role="status" aria-live="polite">
+        Carregando dados...
+      </div>
+
+      <div class="table-wrap" id="table-wrap" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th class="col-index">#</th>
+              <th class="col-portaria">
+                <button type="button" class="sort-btn" data-sort="numero_portaria">
+                  Portaria <span class="sort-indicator" aria-hidden="true">↕</span>
+                </button>
+              </th>
+              <th class="col-nome">
+                <button type="button" class="sort-btn" data-sort="nome">
+                  Nome <span class="sort-indicator" aria-hidden="true">↕</span>
+                </button>
+              </th>
+              <th class="col-link">Publicação</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>
+        Dados coletados automaticamente via GitHub Actions no
+        <a href="https://diariomunicipal.sc.gov.br/" target="_blank" rel="noopener noreferrer">
+          Diário Oficial dos Municípios de Santa Catarina (DOM/SC)
+        </a>.
+      </p>
+      <p class="disclaimer">
+        Esta página é apenas informativa e não substitui a consulta oficial às publicações do DOM/SC.
+      </p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
