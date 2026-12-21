@@ -101,39 +101,80 @@ def chave_ordenacao_portaria(item):
 # IDENTIFICAÇÃO DA PRÓXIMA PÁGINA
 # ============================================================
 
-def encontrar_proxima_pagina(soup, url_atual):
+PARAMETROS_PAGINA = ("AtoASolrDocument_page", "page")
+
+
+def extrair_numero_pagina(url):
+    query = parse_qs(urlparse(url).query)
+    for chave in PARAMETROS_PAGINA:
+        valores = query.get(chave)
+        if valores and valores[0].isdigit():
+            return int(valores[0])
+    return None
+
+
+def link_desabilitado(link):
+    classes = set(link.get("class") or [])
+    if link.get("aria-disabled") == "true":
+        return True
+    if classes & {"disabled", "hidden"}:
+        return True
+
+    pai = link.find_parent("li")
+    if pai:
+        classes_pai = set(pai.get("class") or [])
+        if classes_pai & {"disabled", "hidden"}:
+            return True
+
+    return False
+
+
+def encontrar_proxima_pagina(soup, url_atual, pagina_atual=None):
+    if pagina_atual is None:
+        pagina_atual = extrair_numero_pagina(url_atual) or 1
+
     links = soup.find_all("a", href=True)
 
     # Primeiro tenta encontrar o link explícito de próxima página.
     for link in links:
-        texto = link.get_text(" ", strip=True).lower()
-        rel = link.get("rel", [])
+        if link_desabilitado(link):
+            continue
 
+        texto = re.sub(r"\s+", " ", link.get_text(" ", strip=True)).lower()
+        rel = link.get("rel", [])
         if isinstance(rel, str):
             rel = [rel]
 
-        if "next" in rel or texto in ["próxima", "proxima", "next", "»", "›"]:
-            return urljoin(url_atual, link["href"])
+        pai = link.find_parent("li")
+        classes_pai = set(pai.get("class") or []) if pai else set()
 
-    # Alternativamente, procura páginas numeradas.
-    pagina_atual = int(
-        parse_qs(urlparse(url_atual).query).get("page", ["1"])[0]
-    )
+        eh_proxima = (
+            "next" in rel
+            or "next" in classes_pai
+            or texto in ["próxima", "proxima", "próximo", "proximo", "next", "»", "›", ">"]
+            or re.match(r"^pr[oó]xim[ao]\b", texto) is not None
+        )
 
+        if not eh_proxima:
+            continue
+
+        url_link = urljoin(url_atual, link["href"])
+        pagina_destino = extrair_numero_pagina(url_link)
+        if pagina_destino is None or pagina_destino > pagina_atual:
+            return url_link
+
+    # Alternativamente, procura páginas numeradas (ex.: AtoASolrDocument_page=2).
     paginas = []
 
     for link in links:
-        href = link["href"]
-
-        if "page=" not in href:
+        if link_desabilitado(link):
             continue
 
-        url_link = urljoin(url_atual, href)
+        url_link = urljoin(url_atual, link["href"])
+        pagina = extrair_numero_pagina(url_link)
 
-        pagina = parse_qs(urlparse(url_link).query).get("page", [None])[0]
-
-        if pagina and pagina.isdigit() and int(pagina) > pagina_atual:
-            paginas.append((int(pagina), url_link))
+        if pagina is not None and pagina > pagina_atual:
+            paginas.append((pagina, url_link))
 
     if paginas:
         return min(paginas, key=lambda x: x[0])[1]
@@ -194,6 +235,7 @@ def buscar_nomeacoes():
 
     registros_por_portaria = {}
     paginas_visitadas = set()
+    numeros_pagina_visitados = set()
     houve_erro = False
     numero_pagina = 0
 
@@ -221,6 +263,12 @@ def buscar_nomeacoes():
 
         params = None
 
+        pagina_atual = extrair_numero_pagina(response.url) or 1
+        if pagina_atual in numeros_pagina_visitados:
+            break
+        numeros_pagina_visitados.add(pagina_atual)
+        paginas_visitadas.add(response.url)
+
         soup, encontrados = extrair_de_html(
             response.text,
             response.url,
@@ -233,7 +281,7 @@ def buscar_nomeacoes():
                 f"{dados['nome']}"
             )
 
-        url_atual = encontrar_proxima_pagina(soup, response.url)
+        url_atual = encontrar_proxima_pagina(soup, response.url, pagina_atual)
 
         time.sleep(0.5)
 
