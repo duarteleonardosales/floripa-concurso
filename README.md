@@ -6,7 +6,7 @@ Site estático gratuito hospedado no **GitHub Pages** que exibe, em tabela pesqu
 
 Navegadores bloqueiam requisições diretas para o site do DOM/SC por segurança (**CORS**). Por isso, o projeto usa uma solução 100% gratuita no próprio GitHub:
 
-1. **GitHub Actions** executa `extrai-informacoes-dom-floripa.py` automaticamente **a cada 6 horas** (`03:00`, `09:00`, `15:00` e `21:00` no horário de Brasília), e também sob demanda pelo botão **Run workflow**.
+1. **GitHub Actions** executa `extrai-informacoes-dom-floripa.py` automaticamente todos os dias às **09:00 e 21:00** (horário de Brasília), e também sob demanda pelo botão **Run workflow**.
 2. O script atualiza dois arquivos no repositório:
    - `dados.json` (lido pelo site)
    - `nomeacoes_engenheiro_civil.csv` (disponível para download na página)

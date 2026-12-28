@@ -2,8 +2,8 @@ name: Atualizar nomeações DOM/SC
 
 on:
   schedule:
-    # A cada 6 horas (03:00, 09:00, 15:00 e 21:00 no horário de Brasília, UTC-3)
-    - cron: "0 */6 * * *"
+    # Todos os dias às 09:00 e 21:00 (horário de Brasília, UTC-3)
+    - cron: "0 0,12 * * *"
   workflow_dispatch:
 
 permissions:
