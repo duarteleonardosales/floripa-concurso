@@ -226,6 +226,32 @@ def extrair_de_html(html, url_base, registros_por_portaria):
     return soup, encontrados_na_pagina
 
 
+def requisitar_pagina(session, url, params, numero_pagina):
+    max_tentativas = 3
+    ultimo_erro = None
+
+    for tentativa in range(1, max_tentativas + 1):
+        try:
+            response = session.get(
+                url,
+                params=params,
+                timeout=60,
+            )
+            response.raise_for_status()
+            return response, None
+
+        except requests.RequestException as erro:
+            ultimo_erro = erro
+            print(
+                f"  Tentativa {tentativa}/{max_tentativas} falhou "
+                f"na página {numero_pagina}: {erro}"
+            )
+            if tentativa < max_tentativas:
+                time.sleep(3 * tentativa)
+
+    return None, ultimo_erro
+
+
 def buscar_nomeacoes():
     session = requests.Session()
     session.headers.update(HEADERS)
@@ -248,17 +274,45 @@ def buscar_nomeacoes():
 
         print(f"Consultando página {numero_pagina}...")
 
-        try:
-            response = session.get(
-                url_atual,
-                params=params if numero_pagina == 1 else None,
-                timeout=30,
-            )
-            response.raise_for_status()
+        max_tentativas_vazia = 3 if numero_pagina == 1 else 1
+        response = None
+        soup = None
+        encontrados = []
 
-        except requests.RequestException as erro:
-            print(f"Erro na consulta: {erro}")
-            houve_erro = True
+        for tentativa in range(1, max_tentativas_vazia + 1):
+            response, erro = requisitar_pagina(
+                session,
+                url_atual,
+                params if numero_pagina == 1 else None,
+                numero_pagina,
+            )
+
+            if erro is not None:
+                print(f"Erro na consulta: {erro}")
+                houve_erro = True
+                break
+
+            soup, encontrados = extrair_de_html(
+                response.text,
+                response.url,
+                registros_por_portaria,
+            )
+
+            if encontrados or numero_pagina > 1:
+                break
+
+            html_upper = response.text.upper()
+            print(
+                f"  Aviso: tentativa {tentativa}/{max_tentativas_vazia} na página 1 "
+                f"retornou 0 nomeações (status={response.status_code}, "
+                f"bytes={len(response.text)}, "
+                f"tem_portaria={'PORTARIA' in html_upper}, "
+                f"tem_engenheiro={'ENGENHEIRO' in html_upper})."
+            )
+            if tentativa < max_tentativas_vazia:
+                time.sleep(3 * tentativa)
+
+        if houve_erro or response is None:
             break
 
         params = None
@@ -268,12 +322,6 @@ def buscar_nomeacoes():
             break
         numeros_pagina_visitados.add(pagina_atual)
         paginas_visitadas.add(response.url)
-
-        soup, encontrados = extrair_de_html(
-            response.text,
-            response.url,
-            registros_por_portaria,
-        )
 
         for dados in encontrados:
             print(
