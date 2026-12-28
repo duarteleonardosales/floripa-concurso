@@ -244,6 +244,23 @@
       state.nomeacoes = Array.isArray(dados.nomeacoes) ? dados.nomeacoes : [];
       state.atualizadoEm = dados.atualizado_em || null;
 
+      if (state.nomeacoes.length === 0) {
+        try {
+          const respCsvBackup = await fetch(
+            `./nomeacoes_engenheiro_civil.csv${cacheBuster}`,
+            { cache: "no-store" }
+          );
+          if (respCsvBackup.ok) {
+            const csvBackup = parseCSV(await respCsvBackup.text());
+            if (csvBackup.length > 0) {
+              state.nomeacoes = csvBackup;
+            }
+          }
+        } catch {
+          // Mantém lista vazia se o CSV também não tiver registros
+        }
+      }
+
       els.statTotal.textContent = String(state.nomeacoes.length);
       if (dados.periodo_inicial && dados.periodo_final) {
         els.statPeriodo.textContent = `${dados.periodo_inicial} a ${dados.periodo_final}`;

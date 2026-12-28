@@ -294,8 +294,79 @@ def buscar_nomeacoes():
 
 
 # ============================================================
-# PERSISTÊNCIA E EXIBIÇÃO
+# PERSISTÊNCIA, MESCLAGEM E EXIBIÇÃO
 # ============================================================
+
+def carregar_registros_existentes(caminho_json, caminho_csv):
+    registros = {}
+
+    if caminho_json.exists():
+        try:
+            with open(caminho_json, "r", encoding="utf-8") as arquivo:
+                dados = json.load(arquivo)
+            for item in dados.get("nomeacoes", []):
+                numero = str(item.get("numero_portaria", "")).strip()
+                nome = str(item.get("nome", "")).strip()
+                link = str(item.get("link", "")).strip()
+                if numero and nome:
+                    registros[numero] = {
+                        "numero_portaria": numero,
+                        "nome": nome,
+                        "link": link,
+                    }
+        except (OSError, json.JSONDecodeError, AttributeError) as erro:
+            print(f"Aviso: não foi possível ler {caminho_json.name}: {erro}")
+
+    if not registros and caminho_csv.exists():
+        try:
+            with open(caminho_csv, "r", encoding="utf-8-sig", newline="") as arquivo:
+                reader = csv.DictReader(arquivo, delimiter=";")
+                for row in reader:
+                    numero = str(row.get("numero_portaria", "")).strip()
+                    nome = str(row.get("nome", "")).strip()
+                    link = str(row.get("link", "")).strip()
+                    if numero and nome:
+                        registros[numero] = {
+                            "numero_portaria": numero,
+                            "nome": nome,
+                            "link": link,
+                        }
+        except OSError as erro:
+            print(f"Aviso: não foi possível ler {caminho_csv.name}: {erro}")
+
+    return list(registros.values())
+
+
+def mesclar_registros(existentes, novos):
+    mesclados = {}
+
+    for item in existentes:
+        chave = item["numero_portaria"]
+        mesclados[chave] = {
+            "numero_portaria": chave,
+            "nome": item["nome"],
+            "link": item.get("link", ""),
+        }
+
+    adicionados = 0
+    for item in novos:
+        chave = item["numero_portaria"]
+        if chave not in mesclados:
+            adicionados += 1
+            mesclados[chave] = {
+                "numero_portaria": chave,
+                "nome": item["nome"],
+                "link": item.get("link", ""),
+            }
+        else:
+            if not mesclados[chave]["link"] and item.get("link"):
+                mesclados[chave]["link"] = item["link"]
+            if item.get("nome"):
+                mesclados[chave]["nome"] = item["nome"]
+
+    resultados = sorted(mesclados.values(), key=chave_ordenacao_portaria)
+    return resultados, adicionados
+
 
 def salvar_csv(resultados, caminho):
     with open(caminho, "w", encoding="utf-8-sig", newline="") as arquivo:
@@ -354,7 +425,12 @@ def imprimir_tabela(resultados):
 # ============================================================
 
 def main():
-    resultados, houve_erro = buscar_nomeacoes()
+    existentes = carregar_registros_existentes(
+        ARQUIVO_SAIDA_JSON,
+        ARQUIVO_SAIDA_CSV,
+    )
+
+    novos_resultados, houve_erro = buscar_nomeacoes()
 
     if houve_erro:
         print(
@@ -363,11 +439,26 @@ def main():
         )
         sys.exit(1)
 
+    if not novos_resultados and existentes:
+        print(
+            f"\nAtenção: a consulta retornou 0 nomeações, mas já existem "
+            f"{len(existentes)} registro(s) salvo(s). "
+            "Os arquivos existentes foram preservados para evitar perda de dados."
+        )
+        sys.exit(1)
+
+    resultados, adicionados = mesclar_registros(existentes, novos_resultados)
+    preservados = len(resultados) - len(novos_resultados)
+
     salvar_csv(resultados, ARQUIVO_SAIDA_CSV)
     salvar_json(resultados, ARQUIVO_SAIDA_JSON)
     imprimir_tabela(resultados)
 
-    print(f"\nArquivos salvos:")
+    print(
+        f"\nResumo da mesclagem: {len(novos_resultados)} lido(s) nesta coleta, "
+        f"{adicionados} novo(s), {max(preservados, 0)} preservado(s) do histórico."
+    )
+    print("\nArquivos salvos:")
     print(f"  - {ARQUIVO_SAIDA_CSV.name}")
     print(f"  - {ARQUIVO_SAIDA_JSON.name}")
 
