@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Baixar repositório
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -43,4 +45,5 @@ jobs:
             exit 0
           fi
           git commit -m "chore: atualizar nomeações DOM/SC"
+          git pull --rebase origin main
           git push
